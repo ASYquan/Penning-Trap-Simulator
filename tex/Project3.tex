@@ -1,0 +1,668 @@
+%% USEFUL LINKS:
+%% -------------
+%%
+%% - UiO LaTeX guides:          https://www.mn.uio.no/ifi/tjenester/it/hjelp/latex/
+%% - Mathematics:               https://en.wikibooks.org/wiki/LaTeX/Mathematics
+%% - Physics:                   https://ctan.uib.no/macros/latex/contrib/physics/physics.pdf
+%% - Basics of Tikz:            https://en.wikibooks.org/wiki/LaTeX/PGF/Tikz
+%% - All the colors!            https://en.wikibooks.org/wiki/LaTeX/Colors
+%% - How to make tables:        https://en.wikibooks.org/wiki/LaTeX/Tables
+%% - Code listing styles:       https://en.wikibooks.org/wiki/LaTeX/Source_Code_Listings
+%% - \includegraphics           https://en.wikibooks.org/wiki/LaTeX/Importing_Graphics
+%% - Learn more about figures:  https://en.wikibooks.org/wiki/LaTeX/Floats,_Figures_and_Captions
+%% - Automagic bibliography:    https://en.wikibooks.org/wiki/LaTeX/Bibliography_Management  (this one is kinda difficult the first time)
+%%
+%%                              (This document is of class "revtex4-1", the REVTeX Guide explains how the class works)
+%%   REVTeX Guide:              http://www.physics.csbsju.edu/370/papers/Journal_Style_Manuals/auguide4-1.pdf
+%%
+%% COMPILING THE .pdf FILE IN THE LINUX IN THE TERMINAL
+%% ----------------------------------------------------
+%%
+%% [terminal]$ pdflatex report_example.tex
+%%
+%% Run the command twice, always.
+%%
+%% When using references, footnotes, etc. you should run the following chain of commands:
+%%
+%% [terminal]$ pdflatex report_example.tex
+%% [terminal]$ bibtex report_example
+%% [terminal]$ pdflatex report_example.tex
+%% [terminal]$ pdflatex report_example.tex
+%%
+%% This series of commands can of course be gathered into a single-line command:
+%% [terminal]$ pdflatex report_example.tex && bibtex report_example.aux && pdflatex report_example.tex && pdflatex report_example.tex
+%%
+%% ----------------------------------------------------
+
+\PassOptionsToPackage{square,comma,numbers,sort&compress,super}{natbib}
+\documentclass[aps,pra,english,notitlepage,reprint,nofootinbib]{revtex4-1}  % defines the basic parameters of the document
+% For preview: skriv i terminal: latexmk -pdf -pvc filnavn
+% If you want a single-column, remove "reprint"
+
+% Allows special characters (including æøå)
+\usepackage[mathletters]{ucs}
+\usepackage[utf8x]{inputenc}
+% \usepackage[english]{babel}
+\usepackage{silence}
+\WarningFilter{revtex4-1}{Repair the float}
+
+%% Note that you may need to download some of these packages manually, it depends on your setup.
+%% I recommend downloading TeXMaker, because it includes a large library of the most common packages.
+
+\usepackage{physics,amssymb}  % mathematical symbols (physics imports amsmath)
+\usepackage{amsmath}
+\usepackage{graphicx}         % include graphics such as plots
+\usepackage{xcolor}           % set colors
+\usepackage{hyperref}         % automagic cross-referencing
+\usepackage{cleveref}
+\usepackage{listings}         % display code
+\usepackage{subfigure}        % imports a lot of cool and useful figure commands
+\usepackage{subcaption}
+%\usepackage{float}
+%\usepackage[section]{placeins}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{cprotect}
+\usepackage{multirow}
+\usepackage{array, booktabs}
+\newcolumntype{C}[1]{>{\centering\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
+\usepackage[noend]{algpseudocode}
+\usepackage{subfigure}
+\newcommand{\imp}{\hspace{5pt}\Rightarrow\hspace{5pt}}
+\newcommand\numberthis{\addtocounter{equation}{1}\tag{\theequation}}
+\usepackage{tikz}
+\usetikzlibrary{quantikz}
+% defines the color of hyperref objects
+% Blending two colors:  blue!80!black  =  80% blue and 20% black
+\hypersetup{ % this is just my personal choice, feel free to change things
+    colorlinks,
+    linkcolor={red!50!black},
+    citecolor={blue!50!black},
+    urlcolor={blue!80!black}}
+
+\renewcommand{\bibsection}{\section*{References}}
+% ===========================================
+
+
+\begin{document}
+
+\title{FYS3150 - Project 3 \texorpdfstring{\\}{} The Penning Trap}  % self-explanatory
+\author{Andrew Quan, Oskar Idland, Hishem Kløvnes, Håvard Skåli} % self-explanatory
+\date{\today}                             % self-explanatory
+\noaffiliation                            % ignore this, but keep it.
+%This is how we create an abstract section.
+
+\begin{abstract}
+    This report introduces the Penning trap, a device in physics research for confining charged particles. We analyze the idealized trap's behavior using numerical simulations and observe distinctive patterns in phase space plots. Interactions between particles gives more complex dynamics. 3D visualizations offer a complete view of particle motion. Understanding these interactions is crucial for accurate predictions. We were able to simulate a Penning trap system with 100 charged particles and a time-dependent applied potential $\omega_V$. We then used multiple simulation results with varying $\omega_V$ to roughly estimate the system's resonance frequency as $ω ≈ 1.39\:$MHz. 
+\end{abstract}
+\maketitle
+\begingroup
+\color{black}
+\onecolumngrid
+\href{https://github.uio.no/oskarei/CompFys-Project3}{https://github.uio.no/oskarei/CompFys-Project3}%{GitHub Repository}
+\tableofcontents % TODO: Fjern hvis stygg
+\endgroup
+\phantom{.} \newline 
+\twocolumngrid
+% ===========================================
+
+
+\section{Introduction}\label{sec:intro}
+The Penning trap is a device that in principle, combines an inhomogeneous electric field with a homogenous magnetic field to confine charged particles to orbital motion in the $xy$-plane. This concept finds applications in many research fields within physics. CERN and many other laboratories worldwide use Penning traps to store charged particles for various purposes. The apparatus consists of a ring centered around the $z$-axis with two end caps, which functions as electrodes to create the electric field inside. To induce a uniform magnetic field in the $z$-direction, a cylindrical magnet is built around the electrodes. A simplified sketch of a Penning trap's cross-section in the vertical plane is shown in \cref{fig:Penning}. 
+
+
+\begin{figure}[h!]
+    \centering %Centers the figure
+    \includegraphics[scale=0.09]{../data/Penning.png}
+    \caption{Sketch of the cross-section of a Penning trap in the vertical plane. The red dot represents a positively charged particle, which gets trapped in orbital motions in the $xy$-plane by the combination of electric and magnetic fields. Made by Arian Kriesch and taken from Wikimedia Commons \cite{PenningTrapWikipedia}.}\label{fig:Penning}
+\end{figure}
+
+We will be modelling the trajectories of charged particles in an ideal version of the Penning trap, where the electric field is described by the electric potential
+\begin{equation}
+    V(x,y,z) = \frac{V_0}{2d^2}(2z^2 - x^2 - y^2) \label{eq: pot exp}
+\end{equation} 
+The position of the particles are described by $x$, $y$ and $z$. Denoting the distances from the center of the Penning trap to the end caps and the rings as $z_0$ and $r_0$ respectively, we define $d = \sqrt{z_0^2 + r_0^2/2}$ as the length scale for the region between electrodes. The electric field is then expressed as follows
+\begin{equation}
+    \mathbf{E} = -∇ V = \frac{V_0}{d^2}\left(x\hat{e}_x + y\hat{e}_y - 2z\hat{e}_z\right) \label{eq: Efield}
+\end{equation}
+Furthermore, the magnetic field with field strength $B_0 > 0$ inside the configuration is given by
+\begin{equation}
+    \mathbf{B} = B_0\hat{e}_z
+\end{equation}
+where $\hat{e}_z$ is the unit vector in the $z$-direction of our coordinate system. It is possible to analytically solve differential equations describing the motion of one or a few particles, but this grows significantly more challenging as the amount of particles increase. Consequently, for cases involving a larger number of particles, we will employ numerical simulations to calculate their positions over time. Nevertheless, it is crucial to ensure the accuracy of our simulationsThus, we aim to compute the trajectory of a single particle and compare it to the analytical solution. For this purpose, we will use the formula for the Lorentz force $\mathbf{F}$ on a particle with $q$ with velocity $\mathbf{v}$ from an electric field $\mathbf{E}$ and magnetic field $\mathbf{B}$
+\begin{equation}
+    \mathbf{F} = q\mathbf{E} + q\mathbf{v}\times\mathbf{B}
+\end{equation}
+combined with Newton's second law of motion
+\begin{equation}
+    m\mathbf{\ddot r} = \sum_i \mathbf{F}_i
+\end{equation}
+Here, $m$ represents the particle's mass, and $\mathbf{r}$ and $\mathbf{\ddot{r}}$ (which is the second derivative of $\mathbf{r}$ with respect to time) correspond to the particle's position and acceleration vectors, respectively.
+
+
+
+
+
+% ===========================================
+\section{Methods}\label{sec:methods}
+
+\subsection{Analytical Formulas}
+
+In \cref{ap:differential eqs} we have used the formulas introduced in \cref{sec:intro} to derive the following equations of motion for a single particle of in the idealized Penning trap:
+\begin{align}
+    \ddot x - \omega_0\dot y - \frac{1}{2}\omega_z^2x &= 0 \label{eq:problem1x}\\
+    \ddot y + \omega_0 \dot x - \frac{1}{2}\omega_z^2y &= 0 \label{eq:problem1y}\\
+    \ddot z + \omega_z^2z &= 0 \label{eq:problem1z}
+\end{align}
+Here we have defined
+\begin{equation*}
+    \omega_0 = \frac{qB_0}{m}, \hspace*{5pt} \omega_z^2 = \frac{2qV_0}{md^2} 
+\end{equation*}
+Since eqs. \ref{eq:problem1x} and \ref{eq:problem1y} are coupled, we introduced $f(t) = x(t) + iy(t)$ to write them in terms of a single differential equation in \cref{ap:f diff}:
+\begin{equation}
+    \ddot f + i\omega_0\ddot f - \frac{1}{2}\omega_z^2f = 0 \label{eq:f diff}
+\end{equation}
+Eq. \ref{eq:f diff} has the general solution
+\begin{equation}
+    f(t) = A_+e^{-i(\omega_+t +\phi_+)} + A_-e^{-i(\omega_-t +\phi_-)}
+\end{equation}
+where the amplitudes $A_+$ and $A_-$ are positive, the initial phases $\phi_+$ and $\phi_-$ are constant, and we have defined
+\begin{equation}
+    \omega_± = \frac{\omega_0 \pm \sqrt{\omega_0^2 -2\omega_z^2}}{2}
+\end{equation}
+Since the entire point of the Penning trap is to confine the particles, we must ensure that the particle's radial position is bounded in the $xy$-plane. In \cref{ap:relation} we found that we had to impose the constraint $|2\omega_z^2|\leq\omega_0^2$, which let us relate the Penning trap parameters to the particle properties:
+\begin{equation}
+    \frac{4|V_0|}{B_0^2d^2} ≤ \frac{|q|}{m} \label{eq:relation}
+\end{equation}
+Under these constraints we derived the following bounds on the radial position in \cref{ap:bounds}:
+\begin{align}
+    R_+ &= A_+ + A_- \label{eq:upper}\\
+    R_- &= |A_+ - A_-| \label{eq:lower}
+\end{align}
+
+In our simulations we will concentrate on the specific case where the initial conditions are
+\begin{align*}
+    x(0) &= x_0, \hspace*{10pt} \dot x(0) = 0 \\
+    y(0) &= 0, \hspace*{16pt} \dot y(0) = v_0 \\
+    z(0) &= z_0, \hspace*{12pt} \dot z(0) = 0 
+\end{align*}
+such that the specific solution for $z(t)$ becomes
+\begin{equation}
+    z(t) = z_0\cos(\omega_z t)
+\end{equation}
+while the amplitudes and phases determining the movement in the $xy$-plane described by the complex function $f(t)$ are
+\begin{align*}
+    A_+ = \frac{v_0 + \omega_-x_0}{\omega_- - \omega_+}, &\hspace*{10pt} A_- = -\frac{v_0 + \omega_+x_0}{\omega_- - \omega_+} \\
+    \phi_+ = 0, &\hspace*{10pt} \phi_- = 0
+\end{align*}
+
+When we wish to model multiple particles' trajectories, we need to take the electric fields by their own charge, as this affects the other particles in their vicinity. Modelling the particles as $n$ point charges, their electric field at a point $\mathbf{r}$ is given by 
+\begin{equation}
+    \mathbf{E} = k_e\sum_{j=1}^{n}q_j \frac{\mathbf{r} - \mathbf{r}_j}{|\mathbf{r} - \mathbf{r}_j|^3} \label{eq:induced E}
+\end{equation}
+where $k_e$ is Coloumb's constant, and $q_j$ and $\mathbf{r}_j$ are the charge and position of particle $j$ respectively. This modifies eqs. \ref{eq:problem1x}, \ref{eq:problem1y} and \ref{eq:problem1z} to be
+\begin{align}
+    \ddot x_i - ω_{0,i}\dot y_i - \frac{1}{2}\omega^2_{z,i}x_i - k_e\frac{q_i}{m_i}\sum_{j\neq i}q_j \frac{x_i - x_j}{|\mathbf{r}_i - \mathbf{r}_j|^3} &= 0
+    \\
+    \ddot y_i + ω_{0,i}\dot x_i - \frac{1}{2}\omega^2_{z,i}y_i - k_e\frac{q_i}{m_i}\sum_{j\neq i}q_j \frac{y_i - y_j}{|\mathbf{r}_i - \mathbf{r}_j|^3} &= 0
+    \\
+    \ddot z_i + \omega_{z,i}^2z_i - k_e\frac{q_i}{m_i}\sum_{j\neq i}q_j \frac{z_i - z_j}{|\mathbf{r}_i - \mathbf{r}_j|^3} &= 0
+\end{align}
+where $i$, $j$ are particle indices. When working with numerous particles, these equations are not analytically solvable. We will therefore attempt to solve them numerically, and will start by simulating two particles and analyzing the results.
+
+
+
+
+\subsection{Simulations}
+
+We will start by simulating the $z$-position of a single particle in the Penning trap with predetermined initial conditions, and then compare this to analytical calculations to check the accuracy of our program. We will run the single-particle simulation for a total time of $50\:\mu$s, and will try to do this using four different amounts of time steps in increasing order:
+\begin{align*}
+    N_1 = 4\:000 \hspace*{5pt}&\Rightarrow\hspace*{5pt} \text{d}t_1 = 1.25\times10^{-2}\:\mu\text{s}
+    \\
+    N_2 = 8\:000 \hspace*{5pt}&\Rightarrow\hspace*{5pt} \text{d}t_2 = 6.25\times10^{-3}\:\mu\text{s}
+    \\
+    N_3 = 16\:000 \hspace*{5pt}&\Rightarrow\hspace*{5pt} \text{d}t_3 = 3.125\times10^{-3}\:\mu\text{s}
+    \\
+    N_4 = 32\:000 \hspace*{5pt}&\Rightarrow\hspace*{5pt} \text{d}t_4 = 1.5625\times10^{-3}\:\mu\text{s}
+\end{align*}
+More on the units, parameters and initial conditions we will be using are explained in \cref{subsec:units}. The forward Euler method is a first order numerical procedure, and is therefore quite prone to error. It is therefore even more crucial to choose a sufficiently small time-step $\text{d}t$, while not making it so small that the computation time becomes unreasonably large. To see how this method compares to the RK4 method and the analytical results we will therefore plot these simulations and compare them. We can also calculate the error convergence rates based on these step lengths, which is a good indicator of how short a step length is necessary for a given accuracy. The error convergence rates in this case are given by
+\begin{equation}
+    r_\text{err} = \frac{1}{3}\sum_{k=2}^{4}\frac{\log\left(\Delta_{\text{max},k}/\Delta_{\text{max},k-1}\right)}{\log\left(\text{d}t_k/\text{d}t_{k-1}\right)}
+\end{equation}
+where
+\begin{equation}
+    \Delta_{\text{max},k} = \max_i\left|\mathbf{r}_{i,\text{exact}} - \mathbf{r}_i\right|
+\end{equation}
+is the maximum error taken over all timesteps $i$ of the simulation with step length $\text{d}t_k$. $\mathbf{r}_{i,\text{exact}}$ and $\mathbf{r}_{i}$ are then the analytical solution and our numerical approximation at step $i$ respectively.
+
+After checking how our program agrees with analytical calculations we will attempt to simulate and plot two particles' motion both with and without taking the Coulomb-interactions into consideration, and analyze the results. If these seem physically unreasonable this will hopefully let us fix flaws in our program before moving on to heavier computations with more particles. We will visualize the two-particle result as a two-dimensional plot in the $(x,y)$-plane, as phase space plots in the $(x,v_x)$- and $(z,v_z)$-planes, and as a three-dimensional plot in the $(x,y,z)$-space. 
+
+Realistically, the particles in our Penning trap may escape after some time. In a system with complicated periodic motions like ours we could expect the amount of escaping particles to vary with the electromagnetic field depending on if they resonate. To search for such resonance frequencies of our system, we will include a time-dependent perturbation to the applied potential such that
+\begin{equation}
+    V_0 \to V_0\left(1 + f\cos(\omega_Vt) \right)
+\end{equation}
+where $f$ is a constant amplitude and $\omega_V$ is the angular frequency of the time-dependent potential term. The electric field is then given by
+\begin{equation}
+    \mathbf{E} = \frac{V_0}{d^2}\left(x\hat{e}_x + y\hat{e}_y - 2\hat{e}_z\right)\left(1 + f\cos(\omega_Vt) \right) \label{eq:time dependent E}
+\end{equation}
+By randomly initializing 100 Ca$^+$ particles we will simulate their trajectories to find the fraction of the initial particles that are still present in the trap after $500\:\mu$s as a function of the applied angular frequency $\omega_V$. We will test this for $\omega_V ∈ (0.2, \:2.5)\:$MHz without simulating the Coulomb-interactions. This is to save computation time while roughly pinpointing the approximate resonance frequency $\omega_V$ where the most particles are pushed out of the trap. We will repeat the procedure for $f = 0.1, \: 0.4,\: 0.7$ to check how the amplitude of the time-varying potential affects the results.
+
+Should we be able to estimate a small approximate angular frequency range where the system's resonance frequency might lie, we will repeat the calculations for multiple points within this range. We will do this with and without the Coulomb-interactions included both to pinpoint the system's resonance frequency even further and to check how the interactions affect it.
+
+
+\subsection{Program Structure}
+
+We will structure an object-oriented program by writing two classes, \verb|Particle| and \verb|PenningTrap|. The first of these will take in a mass $m$ and charge $q$ when creating an instance of the class. Unless provided as the third and fourth arguments to the constructor, the particle's initial position and velocity vectors are set to $\mathbf{r}_0 = (0.0,\:0.0,\:0.0)$ and $\mathbf{v}_0 = (0.0,\:0.0,\:0.0)$ respectively. The class will contain four functions \verb|get_q|, \verb|get_m|, \verb|get_r| and \verb|get_v| which return the current charge, mass, position and velocity of an object (particle), as well as two functions \verb|set_r| and \verb|set_v| that will let us update its position and velocity. This yields a bit less readable code, but we are sure to avoid any accidental changes to the particle's properties.  
+
+The class \verb|PenningTrap| will take in a magnetic field strength $B_0$, applied potential $V_0$ and characteristic dimension $d$, as well as an array of objects of the \verb|Particle| class. We want to be able to add a particle to an instance of the \verb|PenningTrap| class with specific initial position and velocity, and we will therefore create a function \verb|AddParticle| that simply requires an object of the \verb|Particle| class, with an overloaded method requiring a vector of particles. When simulating the trajectories of multiple particles we instead want to add particles with randomized initial positions and velocities whenever one escapes the trap. Thus, we will also create a function \verb|AddRandomParticles| that takes in the number of particles we wish to add and creates this number of instances of the \verb|Particle| class, all with randomized initial conditions. Naturally we want these to stay within the trap for as long as possible, and will therefore multiply their initial conditions with $0.1d$. This way they will not be added too far away from the center of the trap, and their initial velocity components will not be larger than $0.1d\:/\mu$s. We will also add two functions \verb|ClearParticles| and \verb|get_n_Particles| that clear the trap of particles and returns the current amount of particles in the trap respectively.
+
+We will need to use our \verb|PenningTrap| class to calculate the electric field components $E_x$, $E_y$ and $E_z$ at a given position $\mathbf{r} = (x,y,z)$ and time $t$ based on the applied potential $V_0$. We will do this by defining a function \verb|E_field| in two ways. In the first of these we will be calculating the field components given the $V_0$ that is constant in time, while in the second, overloaded function will be using \cref{eq:time dependent E} to calculate them when the strength of the applied potential is periodic. Both of them will take in a position vector and implement equations \eqref{eq: pot exp} and \eqref{eq: Efield} to calculate and return the electric field vector. We will also define a function \verb|B_field| that returns the magnetic field vector as $\mathbf{B} = (0.0,\:0.0,\:B_0)$ for $|\mathbf{r}| < d$ and $\mathbf{B} = (0.0,\:0.0,\:0.0)$ otherwise. When calculating the forces working on the particles we will call on a function \verb|ForceField| that in turn calls on \verb|E_field| and \verb|B_field| to calculate the Lorentz force. This function will also be overloaded for the same reasons as \verb|E_field|, calling on either versions of it depending on whether we set the argument \verb|Time_dependency| as \verb|true|, and pass on parameters $t$, $f$ and $\omega_V$.
+
+Lastly, to account for the Coulomb-interactions we will define two functions \verb|ForceParticle| and \verb|ForceParticles|. The former will take in two objects of the \verb|Particle| class, let's call them particle 1 and 2, and then implement \cref{eq:induced E} to calculate the force $\mathbf{F}_{2 → 1} = q_1 \mathbf{E}_2$ exerted on the first particle by the second. The latter function will instead take in an individual particle as well as a vector of particles. Inside this function we will then iterate over all the particles in the vector, let's call them $p_j$, and call on \verb|ForceParticle| with the individual as particle 1 and $p_j$ as particle 2. This will then let us calculate the sum of Coulomb forces exerted on each particle in the trap from all the other particles. 
+
+To solve the particles positions over time we will define a function \verb|TimeEvolution| that applies either the RK4 method or Forward Euler method to solve the differential equations of motion. This function lets us choose whether we want to calculate the particle's trajectories with or without the Coulomb-interactions included, and also if we want the electric field to be time-dependent or not. The function \verb|TimeEvolution| applies the chosen method to calculate the particles' positions for each time step, while writing the updated positions and velocities to a text file. This file will then be read in \verb|main.py| by a function defined \verb|plotting_funcs.py| which contains functions made to extract, analyze and plot the results.  
+
+
+\subsection{Algorithms}
+To evolve our system in time we will implement two numerical methods of solving ordinary differential equations (ODEs), the forward Euler method and the fourth-order Runge-Kutta (RK4) method, which are both defined in detail below. The former will be implemented primarily for comparing our results to check if they are as expected, and for debugging purposes. We will define both methods in the \verb|PenningTrap| class, in the functions \verb|ForwardEuler| and \verb|RK4| respectively. 
+
+The rather simple forward Euler method is summarized in algorithm \ref{algo:Euler}. It is dependent on an integer amount $N$ of steps to compute, a step length $\text{d}t$ and one or multiple expressions or functions describing the forces at play. Given a sum of forces $F(t_n, \mathbf{r}_n, \mathbf{v}_n)$ that may depend on a combination of time, position and velocity, a mass $m$, an initial time $t_0$, initial position $\mathbf{r}_0$ and initial velocity $\mathbf{v}_0$, we may calculate the initial acceleration $\mathbf{a}_0$. By multiplying both $\mathbf{a}_0$ and $\mathbf{v}_0$ with the time step $\text{d}t$ we can then add these products to $\mathbf{v}_0$ and $\mathbf{r}_0$ respectively, which gives us estimates of the succeeding values $\mathbf{v}_1$ and $\mathbf{r}_1$. The succeeding time value is naturally just $t_1 = t_0 + \text{d}t$. Repeating this process in a loop going from $n = 0$ to $n = N-1$ we then end up with arrays $\mathbf{v}$, $\mathbf{r}$ and $t$, all length $N$. 
+
+
+\begin{figure}
+% NOTE: We only need \begin{figure} ... \end{figure} here because of a compatability issue between the 'revtex4-1' document class and the 'algorithm' environment.
+    \begin{algorithm}[H]
+    \caption{Forward Euler method}
+    \label{algo:Euler}
+        \begin{algorithmic}
+            \Procedure{Forward Euler}{$F, m, t_0, \mathbf{r}_0, \mathbf{v}_0, \text{d}t, N$}
+            \For{$n = 0, 1, \ldots, N-1$}
+            \State $\mathbf{a}_n \leftarrow F(t_n,\mathbf{x}_n,\mathbf{v}_n)/m$ \Comment{Compute $\mathbf{a}$ at current $t$}
+            \State $\mathbf{v}_{n+1} ← \mathbf{v}_n + \text{d}t\mathbf{a}_n$ \Comment{Compute next value of $\mathbf{v}$}
+            \State $\mathbf{r}_{n+1} \leftarrow \mathbf{r}_{n} + \text{d}t\mathbf{v}_{n}$  \Comment{Compute next value of $\mathbf{r}$}  %This means x is assigned the value x + ih/2.
+            \State $t_{n+1} \leftarrow t_{n} + \text{d}t$ \Comment{Compute next value of $t$}
+            \EndFor
+            \EndProcedure
+        \end{algorithmic}
+    \end{algorithm}
+\end{figure}
+
+In \cref{algo:RK4} we have summarized the fourth-order Runge-Kutta (RK4) method, which is more complicated and computationally heavy than the forward Euler method, but in turn more precise. The basic principle of the RK4 method is to use a weighted average of slopes at various points in the interval between $t_n$, $\mathbf{r}_n$, $\mathbf{v}_n$ and $t_{n+1}$, $\mathbf{r}_{n+1}$, $\mathbf{v}_{n+1}$ to approximate the latter. Like in the forward Euler method we must be able to calculate the sum of forces $F(t_n, \mathbf{r}_n, \mathbf{v}_n)$ at each step $n$, as well as a mass $m$, initial values $t_0, \mathbf{r}_0$ and $\mathbf{v}_0$, a time step $\text{d}t$ and a number of steps $N$.
+
+The RK4 method's fourth-order accuracy means that the error per step is proportional to $\text{d}t^5$, while the error accumulated over multiple steps (the global error) is proportional to $\text{d}t^4$. This makes it significantly more accurate than the forward Euler method for reasonably-sized step lengths, which has error per step and global error proportional to $\text{d}t^2$ and $\text{d}t$ respectively.
+
+\begin{figure}
+    % NOTE: We only need \begin{figure} ... \end{figure} here because of a compatability issue between the 'revtex4-1' document class and the 'algorithm' environment.
+        \begin{algorithm}[H]
+        \caption{Fourth-order Runge-Kutta method}
+        \label{algo:RK4}
+            \begin{algorithmic}
+                \Procedure{RK4}{$F, m, t_0, \mathbf{r}_0, \mathbf{v}_0, \text{d}t, N$}
+                \For{$n = 0, 1, \ldots, N-1$}
+                
+                \State \Comment{Compute $\mathbf{k}_{\mathbf{v},1}$ and $\mathbf{k}_{\mathbf{r},1}$}
+                \State $\mathbf{F}_1 ← F(t_n,\mathbf{r}_n,\mathbf{v}_n)$
+                \State $\mathbf{k}_{\mathbf{v},1} \leftarrow F(t_n,\mathbf{r}_n,\mathbf{v}_n)/m$ 
+                \State $\mathbf{k}_{\mathbf{r},1} \leftarrow \mathbf{v}_n$
+                
+                \State \Comment{Compute $\mathbf{k}_{\mathbf{v},2}$ and $\mathbf{k}_{\mathbf{r},2}$}
+                \State $\mathbf{F}_2 ← F(t_n + \text{d}t/2,\mathbf{r}_n + \text{d}t\mathbf{k}_{\mathbf{r},1}/2,\mathbf{v}_n + \text{d}t\mathbf{k}_{\mathbf{v},1}/2)$
+                \State $\mathbf{k}_{\mathbf{v},2} \leftarrow \mathbf{F}_2/m$ 
+                \State $\mathbf{k}_{\mathbf{r},2} \leftarrow \mathbf{v}_n + \text{d}t\mathbf{k}_{\mathbf{v},1}/2$
+
+                \State \Comment{Compute $\mathbf{k}_{\mathbf{v},3}$ and $\mathbf{k}_{\mathbf{r},3}$}
+                \State $\mathbf{F}_3 ← F(t_n + \text{d}t/2,\mathbf{r}_n + \text{d}t\mathbf{k}_{\mathbf{r},2}/2,\mathbf{v}_n + \text{d}t\mathbf{k}_{\mathbf{v},2}/2)$
+                \State $\mathbf{k}_{\mathbf{v},3} \leftarrow \mathbf{F}_3 /m$ 
+                \State $\mathbf{k}_{\mathbf{r},3} \leftarrow \mathbf{v}_n + \text{d}t\mathbf{k}_{\mathbf{v},2}/2$
+
+                \State \Comment{Compute $\mathbf{k}_{\mathbf{v},4}$ and $\mathbf{k}_{\mathbf{r},4}$}
+                \State $\mathbf{F}_4 ← F(t_n + \text{d}t,\mathbf{r}_n + \text{d}t\mathbf{k}_{\mathbf{r},3},\mathbf{v}_n + \text{d}t\mathbf{k}_{\mathbf{v},3})$
+                \State $\mathbf{k}_{\mathbf{v},4} \leftarrow \mathbf{F}_4/m$ 
+                \State $\mathbf{k}_{\mathbf{r},4} \leftarrow \mathbf{v}_n + \text{d}t\mathbf{k}_{\mathbf{v},3}$
+                
+                \State \Comment{Compute $\mathbf{v}_{n+1}$ and $\mathbf{r}_{n+1}$}
+                \State $\mathbf{v}_{n+1} \leftarrow \mathbf{v}_n + \text{d}t(\mathbf{k}_{\mathbf{v},1} + 2\mathbf{k}_{\mathbf{v},2} + 2\mathbf{k}_{\mathbf{v},3} +\mathbf{k}_{\mathbf{v},4})/6 $
+                \State $\mathbf{r}_{n+1} \leftarrow \mathbf{r}_n + \text{d}t(\mathbf{k}_{\mathbf{r},1} + 2\mathbf{k}_{\mathbf{r},2} + 2\mathbf{k}_{\mathbf{r},3} +\mathbf{k}_{\mathbf{r},4})/6 $
+                \EndFor
+                \EndProcedure
+            \end{algorithmic}
+        \end{algorithm}
+    \end{figure}
+
+\subsection{Units, Parameters and Initial Conditions}\label{subsec:units}
+Because we are working with particles with small masses and charges, as well as relatively small time steps, we will be using the following set of base units:
+\begin{itemize}
+    \item Length: micrometer ($\mu$m)
+    \item Time: microsecond ($\mu$s)
+    \item Mass: atomic mass unit (u)
+    \item Charge: the elementary charge ($e$)
+\end{itemize}
+In these units, the Coulomb constant is
+\begin{itemize}
+    \item $k_e = 1.38935333 × 10^5 \: \frac{\text{u}\:(\mu\text{m})^2}{(\mu\text{s})^2\:e^2}$
+\end{itemize}
+while the SI units for magnetic field strength (Tesla T), and electric potential (Volt, V) are
+\begin{itemize}
+    \item $\mathrm{T} = 9.64852558 \times 10^1 \: \frac{\mathrm{u}}{(\mathrm{µs}) \, e}$
+    \item $\mathrm{V} = 9.64852558 \times 10^7 \, \frac{\mathrm{u} \, (\mathrm{µm})^2}{(\mathrm{µs})^2 \, e}$
+\end{itemize}
+Furthermore, we will be working with the following Penning trap parameters:
+\begin{itemize}
+    \item $B_0 = 1.00\,\mathrm{T} = 9.65 \times 10^1 \, \frac{\mathrm{u}}{(\mathrm{µs}) \, e}$
+    \item $V_0 = 25.0\,\mathrm{mV} = 2.41 \times 10^6 \, \frac{\mathrm{u} \, (\mathrm{µm})^2}{(\mathrm{µs})^2 \, e}$
+    \item $d = 500\,\mathrm{µm}$
+    \item $V_0/d^2 = 9.65 \, \frac{\mathrm{u}}{(\mathrm{µs})^2 \, e}$
+\end{itemize}
+where $V_0/d^2$ is included because $V_0$ and $d$ only appear together as this ratio. We will be using singly-charged Calcium ions (Ca$^+$) as our charged particles, and will therefore be working with the particle parameters
+\begin{itemize}
+    \item $m = 40.07745\: \mathrm{u}$
+    \item $q = 1\:e$
+\end{itemize}
+
+When moving on to simulating multiple particles we will randomize their initial positions $\mathbf{r}_{0,i}$ and velocities $\mathbf{v}_{0,i}$. However, when we first simulate one and two particles we will want to set these ourselves to easily be able to compare the simulation results between runs and to analytical results. The initial conditions we will use are
+\begin{itemize}
+    \item Particle 1:
+    \begin{itemize}
+        \item $(x_0,y_0,z_0) = (20,0,20)\:\mu\mathrm{m}$
+        \item $(v_{x,0}, v_{y,0}, v_{z,0}) = (0, 25, 0)\,\mathrm{µm/µs}$
+    \end{itemize}
+    \item Particle 2:
+    \begin{itemize}
+        \item $(x_0, y_0, z_0) = (25, 25, 0)\,\mathrm{µm}$
+        \item $(v_{x,0}, v_{y,0}, v_{z,0}) = (0, 40, 5)\,\mathrm{µm/µs}$
+    \end{itemize}
+\end{itemize}
+
+
+
+% ===========================================
+
+\subsection{Tools}
+All our numerical work except for plotting will be done in C++. To perform most of our calculations with vectors we will be using Armadillo's \verb|arma::vec| class, except for the vector containing \verb|Particle| objects, where we will use \verb|std::vector| from the standard library. Furthermore, we will also use other Armadillo classes and functions such as \verb|arma::arma_rng::set_seed| combined with \verb|arma::vec::randn()| to initialize random particles, \verb|arma::norm| to calculate radial positions $r_i$ from $\mathbf{r}_i$, \verb|arma::cross| to compute the cross product in the expression for the Lorentz force, and \verb|arma::cos| to simply calculate $\cos(\omega_Vt)$. All of these are described in their documentation \cite{sanderson2010armadillo}. Furthermore, to write our results to file so that they can be plotted we will be using \verb|std::string| and \verb|std::ofstream| from the standard library.
+
+To plot our simulation results we will read the written files from our C++ code in Python, more specifically in the functions defined in file \verb|plotting_funcs.py|. Here we use \verb|numpy| \cite{2020NumPy-Array} for creating multidimensional arrays used for the plotting, \verb|matplotlib.pyplot| \cite{hunter2007matplotlib} for the plotting itself, and \verb|seaborn| to set a grid style for the plots. 
+
+
+
+
+% ===========================================
+\section{Results \& Discussion}\label{sec:results discussion}
+
+\subsection{Penning Trap with One Particle}\label{subsec:one}
+
+\subsubsection{Movement in the $z$-direction}
+
+When simulating the trajectory of a singular particle in the Penning trap using both the forward Euler (FE) method and the RK4 method, the results are visualized in \cref{fig:single}. In this figure, the particle's $z$-position is plotted against time over a total duration of $T = 50\:\mu$s. The analytical solution is represented by the solid black line, while the dotted pink lines represent the results from the Forward Euler method, and the results from the RK4 method are depicted as dashed blue lines. From the plot, it is eveident that the particle's movement in the $z$-direction is sinusoidal with a period of approximately 9$\:\mu$s. This behavior aligns well with our expectations, given that we have
+\begin{equation*}
+    \omega_z = \sqrt{\frac{2\times 1\:e}{40.07745\:\text{u}}× 9.65\:\frac{\text{u}}{(\mu\text{s})^2\:e}} ≈ 0.69 ≈ \frac{2\pi}{9.1\:\mu\text{s}}
+\end{equation*}
+Furthermore, based on electric field vector, we observed that the Lorentz force would pull our particle back towards $z = 0$ with greater force as it moves further away, especially when that $V_0>0$. In the absence of other forces acting in this direction when the particle is isolated, it is reasonable to expect a harmonic motion without damping, similar to what we observed.
+
+\begin{figure}[h!]
+    \centering %Centers the figure
+    \includegraphics[width=.4\textwidth]{../data/singleparticle_Ns.pdf}
+    \caption{Plot of the $z$-position of a singular particle in the Penning trap versus time for a total time of $T = 50\:\mu$. The analytically calculated trajectory is in black, while those calculated using the FE- and RK4-methods are in pink and blue respectively. We have used lighter colors for larger values of $N$, since these naturally lie closer to the dark analytical line.}\label{fig:single}
+\end{figure}
+
+It is not surprising that the trajectories calculated using the RK4-method lie closer to the analytical than those calculated using the FE method, and that larger $N$-values yield more accurate results. To further study how the $N$-value and numerical method affects the results we have zoomed in on the first and last complete peaks in \cref{fig:single}. In \cref{fig:firstpeak} we see that the FE-results deviate quite a bit after a small amount of time, since the first peak occurs after only about $9\:\mu$s. On the contrary, we see from \cref{fig:lastpeak} that even close to the end of the simulation the RK4 results lie close to the analytical results, at least for $N = 32\:000$. 
+\begin{figure}[h!]
+    \centering %Centers the figure
+    \includegraphics[width=.4\textwidth]{../data/singleparticle_Ns_firstpeak.pdf}
+    \caption{Close-up of the first peak in the plot from \cref{fig:single}. The FE-trajectories clearly deviate from the analytical results, especially for the smallest number of steps $N$.}\label{fig:firstpeak}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering %Centers the figure
+    \includegraphics[width=.4\textwidth]{../data/singleparticle_Ns_lastpeak.pdf}
+    \caption{Close-up around the last peak in the plot from \cref{fig:single}. We see that the RK4-trajectories lie close to the analytical results for a much longer time than the FE trajectories.}\label{fig:lastpeak}
+\end{figure}
+
+\subsubsection{Error analysis}
+
+The best way to analyze the stability of the numerical methods is to actually check how their relative error changes throughout the simulations and with the number of steps. We did this for both the FE-method and the RK4-method, and the results are shown in figures \ref{fig:rel err FE} and \ref{fig:rel err RK4} respectively. Naturally the data points become denser for larger $N$-values. As expected, the relative errors increase throughout the simulations in both cases, which we saw from the plots of the trajectories in the $z$-direction. Looking at the numbers on the $y$-axes of the plots we see that the relative errors are generally around or over a hundred times larger for the FE-method than for the RK4-method. This makes sense as we expect the FE-method to be significantly less accurate. 
+\begin{figure}[h!]
+    \centering %Centers the figure
+    \includegraphics[width=.4\textwidth]{../data/rel_err_FE.pdf}
+    \caption{Scatter plot of the relative errors at each data point $\mathbf{r}_i$ from all four simulations using the FE-method. The lighter colors mark the larger number of steps.}\label{fig:rel err FE}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering %Centers the figure
+    \includegraphics[width=.4\textwidth]{../data/rel_err_RK4.pdf}
+    \caption{Scatter plot of the relative errors at each data point $\mathbf{r}_i$ from all four simulations using the RK4-method. The lighter colors mark the larger number of steps.}\label{fig:rel err RK4}
+\end{figure}
+
+We also wanted to calculate covergence rates of the respective errors, which we calculated to be
+\begin{align*}
+    r_{\text{err,FE}} ≈ 1.40 \\ 
+    r_{\text{err,RK4}} ≈ 1.00
+\end{align*}
+These values fit well with figures \ref{fig:rel err FE} and \ref{fig:rel err RK4}, as the relative errors of the FE-method appear to increase more rapidly for decreasing $N$ (increasing step length), than those of the RK4-method.  
+
+
+\subsection{Penning Trap with Two Particles}\label{subsec:two}
+\subsubsection{$(x,y)$-plane}
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .4\textwidth]{../data/2D_noninteracting.pdf}
+\caption{Plot of the two non-interacting particle's trajectories in the $(x,y)$-plane.}
+\label{fig: 2D noninteracting}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .4\textwidth]{../data/2D_interacting.pdf}
+\caption{Plot of the two interacting particles' trajectories in the $(x,y)$-plane.}
+\label{fig: 2D interacting}
+\end{figure}
+
+
+As one can see in \cref{fig: 2D interacting} and \cref{fig: 2D noninteracting},it's very easy to see which plot includes the particle interactions. The non-interacting particles moves in an epicycle pattern around a deferent with center in the origin. %TODO: maybe add link to wikipedia page for epicycle pattern? 
+This is created by its interactions with the electromagnetic field. Comparing with the interacting particles, we clearly see how, at the end of the simulation, the first particle, is pushed outwards, and the second particle is pushed inwards, in the $(x,y)$-plane. This is expected as the particles are of the same charge and therefore repel each other. What is interesting to note is how the first particle begins closest to the center in the beginning, but is pushed outwards, by the second particle, while the second particle is pushed inwards, by the first particle, and ends up closest to the center. This is most likely due to the movement in the $z$-direction not visible in the plot. As each particle's epicycle overlaps, there is a possibility of the particles being particularly close to each other in the $z$-direction, while the first particle is further from the center than the second particle in the $x$-direction. This would explain why the first particle being pushed outwards, while the second particle is pushed inwards. The opposite might also be the case in the beginning of the simulation, where the first particle is pushed inwards instead.  
+
+
+\subsubsection{Phase Space $x$}
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .4\textwidth]{../data/x_phase_noninteracting.pdf}
+\caption{Phase space plot of the two non-interacting particles in the $x$-direction.}
+\label{fig: phase_noninteracting_x}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .4\textwidth]{../data/x_phase_interacting.pdf}   
+\caption{Phase space plot of  the two interacting particles' in the $x$-direction.}
+\label{fig: phase_interacting_x}
+\end{figure}
+
+When looking at the phase space plots in \cref{fig: phase_noninteracting_x} and \cref{fig: phase_interacting_x}, we clearly see the same pattern as in the $(x,y)$-plane in \cref{fig: 2D noninteracting} for the non-interacting particles. The velocity in the $x$-direction oscillates from positive to negative values, for both positive and negative positions on the $x$-axis. This is just looking at the epicycles from a different perspective. When adding the interactions between particles, it is a lot harder to see any pattern. It just seems a bit more messy.
+
+
+\subsubsection{Phase Space $z$}
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .4\textwidth]{../data/z_phase_noninteracting.pdf}
+\caption{Phase space plot of the two non-interacting particles in the $z$-direction.}
+\label{fig: phase_noninteracting_z}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .4\textwidth]{../data/z_phase_interacting.pdf}
+\caption{Phase space plot of the two interacting particles in the $z$-direction.}
+\label{fig: phase_interacting_z}
+\end{figure}
+
+When looking at the phase space plots in \cref{fig: phase_noninteracting_z} and \cref{fig: phase_interacting_z}, we see major differences. Without interactions, the phase space forms a nice elipse around the origin. This is for the same reasons as explained above in \cref{subsec:one}
+The interacting particles will of course disrupt this pattern. 
+
+\subsubsection{3D Plot}
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .45\textwidth]{../data/3D_noninteracting.pdf}
+\caption{3D plot of the two non-interacting particle's trajectories.}
+\label{fig: 3D_noninteracting}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width = .45\textwidth]{../data/3D_interacting.pdf}
+\caption{3D plot of the two interacting particle's trajectories.}
+\label{fig: 3D_interacting}
+\end{figure}
+
+
+When looking at the 3D plots in \cref{fig: 3D_interacting} and \cref{fig: 3D_noninteracting}, we naturally observer a much more complex pattern than in the 2D (\cref{fig: 2D interacting,fig: 2D noninteracting}) and phase (\cref{fig: phase_noninteracting_x,fig: phase_interacting_x,fig: phase_noninteracting_z,fig: phase_interacting_z}) plots. This shows how beneficial it is to visualize the system, one plane at a time, as it is quite difficult to guess which plot has integrated the interactions between the particles.
+
+
+\subsection{Penning Trap with 100 Particles}
+\subsubsection{Broad range of $\omega_V$}
+
+When running simulations with 100 randomized particles and a time-varying applied potential we saw that the amount of particles left after $500\:\mu$s greatly varied with the potential frequency $\omega_V$. We plotted the simulation results for three different amplitudes $f$, and the result is shown in \cref{fig: broad}. As one would expect, the amount of particles that escapes the trap increases with $f$. This is because the Lorentz force is larger, which leads to a higher chance of pushing particles out if the frequency of the varying potential is close to the resonance frequency of the system. Furthermore, we saw that the movement of the non-interacting particles were epicyclic, and their positions and velocities will therefore oscillate with some frequency. Should the frequency of the applied potential, and thus the force, acting on the particles coincide with this frequency, the particles will more frequently gain enough momentum to escape the trap.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width = .4\textwidth]{../data/particles_left_broadrange.pdf}
+    \caption{Scatter plot of the number of particles left after $500\:\mu$s long simulations with different frequencies $\omega_V\in(0.2,\:2.5)\:$MHz of the applied potential. The purple, blue and green points represent the amplitudes $f = 0.1,\ 0.4,\ 0.7$ respectively. The dashed lines between the points are there to better see which points belong together.}
+    \label{fig: broad}
+\end{figure}
+    
+
+
+
+\subsubsection{Resonance analysis \& effects of Coulomb-interactions}
+
+We decided to further analyze the largest dip in \cref{fig: broad} since looked like the most interesting frequency range. To better pinpoint the resonance frequency of the system we chose to look at the frequency range $\omega_V\in(1.34,\:1.44)\:$MHz, since this is where the lowest amplitude dips. We used steps of $\text{d}\omega_V = 0.005\:$MHz instead of $\text{d}\omega_V = 0.02\:$MHz this time for precision. The resulting plot is shown in \cref{fig: narrow}, where we can gather that the resonance frequency of the system probably lies somewhere around $ω = 1.39\:$MHz. To check how the Coulomb-interactions between the particles affect the results, we performed the same simulations with these taken into consideration as well. Fig. \ref{fig: narrow w/ coloumb} shows the resulting plot, where we still see a prominent trough around the same frequency. The result does appear somewhat more random though, considering the sudden peak at the right of the plot. This makes sense, as the Coulomb-interactions disturb the ideal epicyclic movements of the particles, like we saw in \cref{subsec:two}.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width = .4\textwidth]{../data/particles_left_narrowrange.pdf}
+    \caption{The number of particles left when running simulations without Coulomb-interactions. We have used $\omega_V\in(1.34,\:1.44)\:$MHz and $\text{d}\omega_V = 0.005\:$MHz.}
+    \label{fig: narrow}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width = .4\textwidth]{../data/particles_left_narrowrange_Coloumb.pdf}
+    \caption{The number of particles left when running simulations with Coulomb-interactions. We have used $\omega_V\in(1.34,\:1.44)\:$MHz and $\text{d}\omega_V = 0.005\:$MHz.}
+    \label{fig: narrow w/ coloumb}
+\end{figure}
+
+
+% ===========================================
+\section{Conclusion}\label{sec:conclusion}
+We investigated the penning trap and its application in particle physics, to provide a better understanding of particle behavior in a magnetic and electric field. The penning trap has found widespread use in research facilities like CERN and laboratories worldwide for storing charged particles. We looked into the idealized version of the Penning trap, characterized by a specific electric potential and magnetic field. We derived the equations governing the motion of charged particles within this trap, allowing us to investigate their trajectories and behavior.\\
+The results of our analysis demonstrated intriguing insights into the behavior of particles within the Penning trap. In the absence of interactions, we observed well-defined patterns in the phase space plots, with particles following elliptical paths. However, when interactions between particles were introduced, the particle paths became more complex, with the particles showing more chaotic behavior.\\
+Simulations using both Forward Euler (FE) and RK4 methods revealed the sinusoidal movement of a single particle in the z-direction over a duration of $T = 50 μs$. This behavior matches with theoretical expectations. Simulations involving 100 randomized particles and a time-varying applied potential demonstrated a strong dependence on the potential frequency $ω_V$. Higher amplitudes led to an increased likelihood of particles escaping due to the amplified Lorentz force.
+
+
+\bibliography{references}
+\newpage
+% ===========================================
+\appendix
+\section{Derivation of equations of motion}
+\subsection{Differential equations in \texorpdfstring{\boldmath$x$, \boldmath$y$ and \boldmath$z$}{Lg}}\label{ap:differential eqs}
+We have the electric potential defined as
+\begin{equation}
+    V(x,y,z) = \frac{V_0}{2d^2}(2z^2 - x^2 - y^2 ) \label{apeq: pot exp}
+\end{equation}
+which gives us the electric field
+\begin{equation}
+    \mathbf{E} = -∇ V = \frac{V_0}{d^2}\left(x\hat{e}_x + y\hat{e}_y - 2z\hat{e}_z\right) \label{apeq: Efield}
+\end{equation}
+Furthermore, we may assume that the particle is only moving in the $xy$-plane such that its velocity can be described as
+\begin{equation}
+    \mathbf{v} = \mathbf{\dot r} = \dot x \hat{e}_x + \dot y \hat{e}_y
+\end{equation}
+where $\dot x$ and $\dot y$ are the first order time derivatives of the particle's $x$ and $y$ position respectively. This gives us the following expression for the Lorentz force working on the particle:
+\begin{align*}
+    \mathbf{F} &= q\mathbf{E} + q\mathbf{v} × \mathbf{B} 
+    \\
+    &= \frac{qV_0}{d^2}\left(x\hat{e}_x + y\hat{e}_y - 2z\hat{e}_z\right) 
+    \\
+    &\hspace*{13pt}+qB_0 \left(\dot x(\hat{e}_x\times\hat{e}_z) + \dot y(\hat{e}_y\times\hat{e}_z)\right)
+    \\
+    &= \frac{qV_0}{d^2}\left(x\hat{e}_x + y\hat{e}_y - 2z\hat{e}_z\right) -qB_0\left(\dot x\hat{e}_x - \dot y\hat{e}_y\right) \numberthis
+\end{align*}
+Inserting this into Newton's second law, using the fact that we're currently only focus on one particle, and dividing by $m$ gives us
+\begin{equation}
+    \ddot x_x + \ddot y_y + \ddot z_z = \frac{qV_0}{md^2}\left(x_x + y_y - 2z_z\right) - \frac{qB_0}{m}\left(\dot x_y - \dot y_x\right)
+\end{equation}
+where $\dot y_x = \dot y\hat{e}_x$, $x_x = x\hat{e}_x$ and so on. Substituting $\omega_0 = qB_0/m$ and $\omega_z^2 = 2qV_0/md^2$ we get the three seperate equations
+\begin{align}
+    \ddot x - \omega_0\dot y - \frac{1}{2}\omega_z^2x &= 0 \label{apeq:problem1x}\\
+    \ddot y + \omega_0 \dot x - \frac{1}{2}\omega_z^2y &= 0 \label{apeq:problem1y}\\
+    \ddot z + \omega_z^2z &= 0 \label{apeq:problem1z}
+\end{align}
+because we must demand that each of the terms in front of the respective vector components $\hat{e}_x$, $\hat{e}_y$ and $\hat{e}_z$ vanish independently, as it's the only way for the equation of motion to be solved for all possible values of $x$, $\dot x$, $\ddot x$, etc.
+
+
+\subsection{Differential equation in \texorpdfstring{\boldmath$f = x+iy$}{Lg}}\label{ap:f diff}
+Introducing the complex function $f(t) = x(t) + iy(t)$ yields $\dot f =\dot x + i\dot y$ and $\ddot f =\ddot x + i\ddot y$, which gives us
+\begin{align*}
+    \ddot f + i\omega_0\dot f -\frac{1}{2}\omega_z^2f &= 0 
+    \\
+    \ddot x + i\ddot y + i\omega_0\dot x - \omega_0\dot y - \frac{1}{2}\omega_z^2x - i\frac{1}{2}\omega_z^2y &= 0 
+    \\
+    \left(\ddot x - \omega_0\dot y - \frac{1}{2}\omega_z^2x\right) + i\left(\ddot y + \omega_0\dot x - \frac{1}{2}\omega_z^2y\right) &= 0 \numberthis \label{apeq:problem2}
+\end{align*}
+For \cref{apeq:problem2} to be upheld, both the real and the imaginary part of the expression on the left-hand side must vanish. We recognize the expressions in the first and second parentheses as \cref{apeq:problem1x} and \cref{apeq:problem1y} respectively, which means that \cref{apeq:problem2} both includes and satisfies the two separate differential equations in one singular one.
+
+\section{Constraints on physical parameters and bounds on particle distance}
+\subsection{Relating the Penning trap parameters to the particle properties through constraints on \texorpdfstring{\boldmath$\omega_0$ and \boldmath$\omega_z^2$}{Lg}}\label{ap:relation}
+We have the general solution
+\begin{equation}
+    f(t) = A_+ e^{-i(\omega_+t+\phi_+)} + A_- e^{-i(\omega_-t+\phi_-)}
+\end{equation}
+where
+\begin{equation}
+    \omega_± = \frac{\omega_0 \pm \sqrt{\omega_0^2 - 2\omega_z^2}}{2}
+\end{equation}
+We see that if either of $\omega_\pm$ are complex and $\text{Im}\omega_± > 0$, the corresponding exponents will have real and positive time-dependent terms. This will result in a diverging behavior of $|f(t)|$ as $t → \infty$, which is not the bounded solution that we want. Furthermore, if $\omega_0$ is complex then at least one of the physical parameters $q$, $B_0$ and $m$ must be as well, which makes no sense for a physically realizable system. Thus, we must demand that $|2\omega_z^2| ≤ \omega_0^2$. Using the definitions of $\omega_0$ and $\omega_z^2$ along with this constraint lets us relate the Penning trap parameters to the particle properties:
+\begin{align*}
+    |2\omega_z^2| &≤ \omega_0^2 
+    \\
+    \frac{4|q||V_0|}{md^2} &≤ \frac{q^2B_0^2}{m^2}
+    \\
+    \frac{4|V_0|}{B_0^2d^2} &≤ \frac{|q|}{m} \numberthis 
+\end{align*}
+
+\subsection{Upper and lower bounds on the particle's distance from the origin in the \texorpdfstring{\boldmath$xy$-plane}{Lg}}\label{ap:bounds}
+Given that the constraint imposed above is upheld such that $\text{Im}\omega_± = 0$, the particle's distance from the origin is given by
+\begin{align*}
+    r(t) &= \left|f(t)\right| \\
+    &= \sqrt{f^*(t)f(t)}
+    \\
+    &= \sqrt{A_+^2 + A_-^2 + 2A_+A_-\cos(Δ ω_\pm t + Δ \phi_\pm)} \numberthis
+\end{align*}
+where $Δ ω_±  = \omega_+ - \omega_-$ and $Δ \phi_±  = \phi_+ - \phi_-$. As expected, this movement is bounded in the $xy$-plane for all $t$, since $|\cos(x)|≤ 1$ for all $x$. Using this property we may calculate the upper bound on the particle's distance from the origin:
+\begin{align*}
+    R_+ &= \sqrt{A_+^2 + A_-^2 + 2A_+A_-}
+    \\
+    &= \sqrt{(A_+ + A_-)^2}
+    \\
+    &= A_+ + A_- \numberthis
+\end{align*}
+Similarly, we find that the lower bound is
+\begin{align*}
+    R_- &= \sqrt{A_+^2 + A_-^2 - 2A_+A_-}
+    \\
+    &= \sqrt{(A_+ - A_-)^2}
+    \\
+    &= |A_+ - A_-| \numberthis
+\end{align*}
+
+\onecolumngrid
+
+
+%\bibliographystyle{apalike}
+%\bibliography{ref}
+
+
+
+
+
+
+
+\end{document}
